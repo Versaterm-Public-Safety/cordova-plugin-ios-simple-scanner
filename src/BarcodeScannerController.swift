@@ -320,8 +320,13 @@ class BarcodeScannerController : UIViewController, AVCaptureMetadataOutputObject
     }
     
     @objc func cancelButtonAction(sender: UIButton!) {
+        guard let callbackId = callbackId, let parentPlugin = parentPlugin else {
+            print("ERROR: BarcodeScannerController not properly initialized - missing callbackId or parentPlugin")
+            cleanupScreen()
+            return
+        }
         // Prepare a failed result for cordova
-        parentPlugin?.commandDelegate!.send(CDVPluginResult(status:CDVCommandStatus_ERROR, messageAs: "Barcode scan cancelled."), callbackId: callbackId);
+        parentPlugin.commandDelegate!.send(CDVPluginResult(status:CDVCommandStatus_ERROR, messageAs: "Barcode scan cancelled."), callbackId: callbackId)
         cleanupScreen()
     }
     
@@ -359,13 +364,19 @@ class BarcodeScannerController : UIViewController, AVCaptureMetadataOutputObject
             let barCodeObject = videoPreviewLayer?.transformedMetadataObject(for: metadataObj)
             qrCodeFrameView?.frame = barCodeObject!.bounds
 
+            guard let callbackId = callbackId, let parentPlugin = parentPlugin else {
+                print("ERROR: BarcodeScannerController not properly initialized - missing callbackId or parentPlugin")
+                cleanupScreen()
+                return
+            }
+
             //Get the barcode value and type
             var barcodeReturn = [AnyHashable: Any]();
             barcodeReturn["data"] = metadataObj.stringValue;
             barcodeReturn["format"] = metadataObj.type;
 
             //Prepare the result and make the callback
-            parentPlugin?.commandDelegate!.send(CDVPluginResult(status:CDVCommandStatus_OK, messageAs: barcodeReturn), callbackId: callbackId)
+            parentPlugin.commandDelegate!.send(CDVPluginResult(status:CDVCommandStatus_OK, messageAs: barcodeReturn), callbackId: callbackId)
 
         	cleanupScreen()
         }
